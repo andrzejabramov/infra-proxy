@@ -1,0 +1,34 @@
+version: "3.8"
+
+services:
+  infra-proxy:
+    build: .
+    container_name: infra-proxy
+    ports:
+      - "${INFRA_PROXY_PORT:-8001}:8001"
+    volumes:
+      # Docker socket — только для этого контейнера
+      - ${DOCKER_SOCKET_PATH:-/var/run/docker.sock}:/var/run/docker.sock:ro
+      # Workspace для доступа к проектам (опционально)
+      - ./workspace:/workspace:ro
+    environment:
+      - INFRA_PROXY_PORT=${INFRA_PROXY_PORT:-8001}
+      - INFRA_ALLOWED_CONTAINERS=${INFRA_ALLOWED_CONTAINERS:-}
+      - INFRA_ALLOWED_OPERATIONS=${INFRA_ALLOWED_OPERATIONS:-build,restart,logs,curl,exec,health}
+      - INFRA_AUDIT_LOGGER_URL=${INFRA_AUDIT_LOGGER_URL:-http://audit-logger:8002}
+      - INFRA_RATE_LIMIT=${INFRA_RATE_LIMIT:-60}
+      - INFRA_RATE_WINDOW_SECONDS=${INFRA_RATE_WINDOW_SECONDS:-60}
+      - LOG_LEVEL=${LOG_LEVEL:-INFO}
+    networks:
+      - infra-network
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:8001/health"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 10s
+
+networks:
+  infra-network:
+    driver: bridge
