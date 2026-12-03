@@ -1,6 +1,4 @@
-version: "3.8"
-
-services:
+ services:
   infra-proxy:
     build: .
     container_name: infra-proxy
